@@ -6,7 +6,6 @@ import { bindings, defineConfig, exports, triggers } from "cf/config";
  * `cf` has no equivalent of Wrangler's `keep_vars: true`: a deploy removes every
  * var that this file does not declare, including vars set in the dashboard.
  *
- * TODO: fill every value marked `REPLACE_ME` before you deploy.
  * `DISCORD_APPLICATION_ID` and `DATABASE_URL` are not listed: the Worker does
  * not read them. They stay as build variables for `pnpm run predeploy`.
  */
@@ -24,10 +23,13 @@ const sharedEnv = {
 	DISCORD_PUBLIC_KEY: bindings.secret(),
 
 	// Plain vars.
-	RP_NAME: bindings.text("REPLACE_ME"), // passkey prompt title
-	RP_ID: bindings.text("REPLACE_ME"), // domain, e.g. "example.com"
-	GAME_URL: bindings.text("REPLACE_ME"), // public game URL
-	CLOUDFLARE_CALLS_URL: bindings.text("REPLACE_ME"), // Cloudflare Calls TURN URL
+	RP_NAME: bindings.text("Game server"), // passkey prompt title
+	RP_ID: bindings.text("gameserver.miguelripoll23.workers.dev"), // WebAuthn domain
+	GAME_URL: bindings.text("https://hoodball.vercel.app"), // public game URL
+	// Credentials endpoint for the `e24f6f20...` TURN key.
+	CLOUDFLARE_CALLS_URL: bindings.text(
+		"https://rtc.live.cloudflare.com/v1/turn/keys/e24f6f204324d9e114dbf51cf999dea4/credentials/generate-ice-servers",
+	),
 	DISCORD_ALLOWED_ROLE_NAMES: bindings.text("moderator,manager"),
 	// Browsers only accept a foreign `rpId` from an origin in this list, so the
 	// management console's own origin has to stay here. The Vercel entries are
