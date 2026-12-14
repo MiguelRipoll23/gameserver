@@ -12,6 +12,7 @@ Used by these games:
 ## Features
 
 - User registration and authentication using device authenticator
+- Optional guest login without a passkey, using recycled `Guest-NNNNNN` accounts (disabled by default)
 - Secure cloud-based game configuration to update game settings remotely
 - Server messages and notifications for connected players
 - Matchmaking using token-based pairing with tunneling support
@@ -37,6 +38,17 @@ The Worker is deployed as a single `gameserver` Worker: the top-level return val
    ```sh
    cf previews deploy --preview-name <name> --secrets-file .dev.vars
    ```
+
+### Guest login
+
+Players can sign in without a passkey through `POST /api/v1/authentication/guest`, which returns the same payload as passkey authentication. The feature is **disabled by default**: set `GUEST_LOGIN_ENABLED` to `"true"` to turn it on (otherwise the endpoint responds with `403 GUEST_LOGIN_DISABLED`).
+
+- Guests get a server-assigned display name like `Guest-482913`. Display names starting with `guest` (case-insensitive) are reserved, so passkey registration rejects them with `DISPLAY_NAME_RESERVED`.
+- Guest users are stored in the database (`users.is_guest`) and recycled: a guest is handed out again only when nobody is connected as it, it is not banned, and its previous access token has expired. Recycling revokes the previous holder's refresh tokens and clears their scores, roles and reports.
+- Guests are excluded from the leaderboard and its "#1 player" announcements, and their access token carries a `guest: true` claim.
+- `GUEST_MAX_POOL` (default `1000`) caps how many guest accounts exist. When all of them are in use the endpoint responds with `503 GUEST_CAPACITY_REACHED`.
+- Guests cannot be upgraded to a passkey account.
+- The endpoint is unauthenticated and creates rows, so add a [rate limiting rule](https://developers.cloudflare.com/waf/rate-limiting-rules/) for `/api/v1/authentication/guest` in Cloudflare.
 
 ### Database configuration
 

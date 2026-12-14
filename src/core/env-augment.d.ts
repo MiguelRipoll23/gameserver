@@ -19,6 +19,8 @@ declare global {
     DISCORD_ALLOWED_ROLE_NAMES?: string;
     GAME_URL?: string;
     RP_ALLOWED_ORIGINS?: string;
+    GUEST_LOGIN_ENABLED?: string;
+    GUEST_MAX_POOL?: string;
   }
 
   namespace Cloudflare {
@@ -34,6 +36,10 @@ declare global {
       DISCORD_ALLOWED_ROLE_NAMES?: string;
       GAME_URL?: string;
       RP_ALLOWED_ORIGINS?: string;
+      GUEST_LOGIN_ENABLED?: string;
+      GUEST_MAX_POOL?: string;
+    GUEST_LOGIN_ENABLED?: string;
+    GUEST_MAX_POOL?: string;
     }
   }
 }

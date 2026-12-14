@@ -23,6 +23,7 @@ import { eq } from "drizzle-orm";
 import { UserCredentialEntity } from "../../../../db/tables/user-credentials-table.ts";
 import { UserEntity } from "../../../../db/tables/users-table.ts";
 import { OPTIONS_EXPIRATION_TIME } from "../constants/authentication-constants.ts";
+import { GuestUtils } from "../utils/guest-utils.ts";
 import { AuthenticationChallengesService } from "./authentication-challenges-service.ts";
 
 @injectable()
@@ -45,6 +46,7 @@ export class RegistrationService {
 
     // Emojis are reserved for NPC
     this.validateNoEmojiInDisplayName(displayName);
+    this.validateNotReservedDisplayName(displayName);
 
     await this.ensureUserDoesNotExist(displayName);
 
@@ -120,6 +122,16 @@ export class RegistrationService {
       throw new ServerError(
         "DISPLAY_NAME_CONTAINS_EMOJI",
         "Display name cannot include an emoji",
+        400,
+      );
+    }
+  }
+
+  private validateNotReservedDisplayName(displayName: string): void {
+    if (GuestUtils.isReservedDisplayName(displayName)) {
+      throw new ServerError(
+        "DISPLAY_NAME_RESERVED",
+        "Display name is reserved",
         400,
       );
     }
@@ -245,6 +257,8 @@ export class RegistrationService {
       id: userId,
       displayName: registrationOptions.user.name,
       tokenVersion: 0,
+      isGuest: false,
+      guestLastActiveAt: null,
       createdAt: new Date(),
       updatedAt: null,
     };
