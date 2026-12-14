@@ -51,7 +51,7 @@ The management console and its API live in a separate repository
 - Bindings are read directly via `import { env } from "cloudflare:workers"` — do not add wrapper helpers around `env`.
 - Bindings: `GAMESERVER_KV` (KV), `HYPERDRIVE` (PostgreSQL via Hyperdrive), `WEBSOCKET_DURABLE_OBJECT` (WebSocket Durable Object).
 - Local development reads a single gitignored `.env` (copy from `.env.example`): `DATABASE_URL` for migrations, and `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` for `pnpm run dev`.
-- Regenerate `worker-configuration.d.ts` with `pnpm run cf-typegen` after changing `wrangler.jsonc`. Secrets that only exist at runtime are declared in `src/core/env-augment.d.ts`.
+- Regenerate `worker-configuration.d.ts` with `pnpm run cf-typegen` after changing `cloudflare.config.ts`. Secrets that only exist at runtime are declared in `src/core/env-augment.d.ts`.
 
 ## Database & Drizzle ORM
 
