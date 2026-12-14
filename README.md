@@ -23,21 +23,19 @@ Used by these games:
 
 ## Configuration
 
-The application runs on Cloudflare Workers, with `wrangler.jsonc` as the source of truth for the Worker's bindings.
+The application runs on Cloudflare Workers, with `cloudflare.config.ts` as the source of truth for the Worker's bindings.
 
-The Worker is deployed as a single `gameserver` Worker: top-level settings are production, and the `previews` block configures branch previews.
+The Worker is deployed as a single `gameserver` Worker: the top-level return value is production, and the `ctx.isPreview` branch configures branch previews.
 
-1. Configure the Worker variables and secrets listed in `.env.example` via the Cloudflare dashboard or `wrangler secret put`.
-2. Create the resources declared in `wrangler.jsonc`:
-   - Top level (production) — `GAMESERVER_KV` and `HYPERDRIVE`.
-   - `previews` block — a separate `GAMESERVER_KV` namespace and `HYPERDRIVE` configuration (same binding names) pointing at a staging database.
-   - `WEBSOCKET_DURABLE_OBJECT` — declared via `exports` and `durable_objects`; no ID required. Every preview gets its own Durable Object namespace and storage automatically.
-3. Connect the Worker to the repository in the Cloudflare dashboard (Settings → Builds), set the deploy command to `pnpm run predeploy && npx wrangler deploy`, and enable Preview Builds with `npx wrangler preview` as the preview command. Commit and push — Workers Builds creates or updates a preview for every non-production branch and deploys `main` to production.
-4. Set preview secrets once for every new preview, since previews do not inherit production secrets:
+1. Configure the Worker variables and secrets listed in `.env.example`. Plain vars go in `cloudflare.config.ts`; secrets are set once with `cf workers secrets update <NAME> --worker gameserver --type secret_text`.
+2. Create the resources declared in `cloudflare.config.ts`:
+   - Production — `GAMESERVER_KV` and `HYPERDRIVE`.
+   - Preview branch — a separate `GAMESERVER_KV` namespace and `HYPERDRIVE` configuration (same binding names) pointing at a staging database.
+   - `WEBSOCKET_DURABLE_OBJECT` — declared via `exports`; no ID required. Previews share the deployed Worker's Durable Object namespace.
+3. Connect the Worker to the repository in the Cloudflare dashboard (Settings → Builds), leave the build command empty, set the deploy command to `pnpm run deploy`, and set the preview command to `pnpm exec cf previews deploy`. Commit and push — Workers Builds creates or updates a preview for every non-production branch and deploys `main` to production.
+4. Give previews their secrets. A preview does not inherit the Worker's secrets, and without `JWT_SECRET` every request answers `500 error code: 1101`. Put the values in a gitignored file and pass it to the deploy:
    ```sh
-   npx wrangler preview base-config secret put JWT_SECRET
-   npx wrangler preview base-config secret put DISCORD_BOT_TOKEN
-   npx wrangler preview base-config secret put DISCORD_PUBLIC_KEY
+   cf previews deploy --preview-name <name> --secrets-file .dev.vars
    ```
 
 ### Database configuration
@@ -51,18 +49,20 @@ Copy `.env.example` to `.env` and set:
 - `DATABASE_URL` — used by the local migration commands (`pnpm run db:migrate` and `pnpm run predeploy`).
 - `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` — used by `pnpm run dev` to emulate the `HYPERDRIVE` binding.
 
-The `dev` script loads `.env` into the process environment, which is how Wrangler reads the local Hyperdrive connection string. The binding name stays `HYPERDRIVE` for production and previews, so the same variable works in every context.
+The `dev` script loads `.env` into the process environment, which is how the Cloudflare Vite plugin reads the local Hyperdrive connection string. The binding name stays `HYPERDRIVE` for production and previews, so the same variable works in every context.
 
 #### CI/CD (production and preview builds)
 
-Deployment runs through Cloudflare Workers Builds, which authenticates through the dashboard connection — no `CLOUDFLARE_API_TOKEN` is needed.
+Deployment runs through Cloudflare Workers Builds. The build command stays empty, and the deploy and preview commands run `cf` from the repository.
 
-- Deploy command: `pnpm run predeploy && npx wrangler deploy`. Migrations and Discord slash-command registration run before each production deploy.
-- Preview command: `npx wrangler preview` (enable Preview Builds in Settings → Build). Every push to a non-production branch creates or updates that branch's preview and comments its URL on the pull request.
+- Deploy command: `pnpm run deploy`, which runs `cf deploy`.
+- Preview command: `pnpm exec cf previews deploy` (enable Preview Builds in Settings → Build). Every push to a non-production branch creates or updates that branch's preview and comments its URL on the pull request.
 
-Add `DATABASE_URL`, `DISCORD_APPLICATION_ID`, and `DISCORD_BOT_TOKEN` as build variables/secrets in the Workers Builds settings (Settings → Build). Preview builds share the same build variables, but because migrations live in the deploy command they only run for production deploys. Apply migrations to the staging database used by the previews separately: `DATABASE_URL=<staging-url> pnpm run db:migrate`.
+Migrations and Discord slash-command registration no longer run before a deploy. Run `pnpm run predeploy` yourself, or use `pnpm run predeploy && pnpm run deploy` as the deploy command when `DATABASE_URL` is set in the build environment. Preview deploys need `--secrets-file`; see step 4 above.
 
-Previews do not inherit production settings. Their KV and Hyperdrive bindings come from the `previews` block, and their secrets come from the Previews Base configuration or `npx wrangler preview secret put <NAME> --name <preview>`. Cron Triggers and routes only run in production, so the nightly cleanup job does not run in previews. Delete a preview branch with `npx wrangler preview delete --name <branch>`.
+If the build cannot authenticate `cf`, add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as build variables in the Workers Builds settings. `cf` reads both, the same way Wrangler did.
+
+Previews do not inherit production settings. Their KV and Hyperdrive bindings come from the `ctx.isPreview` branch, their secrets come from the `--secrets-file` passed to `cf previews deploy`, and they share the deployed Worker's Durable Object namespace. Cron triggers only run in production, so the nightly cleanup job does not run in previews. Delete a preview with `cf previews delete <name>`.
 
 All secrets stay in the Cloudflare dashboard — nothing needs to be stored in GitHub.
 

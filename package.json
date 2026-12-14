@@ -33,8 +33,7 @@
     "drizzle-kit": "1.0.0-rc.5-ab785fc",
     "tsx": "^4.23.12",
     "typescript": "^7.0.2",
-    "vite": "^8.4.2",
-    "wrangler": "^4.151.1"
+    "vite": "^8.4.2"
   },
   "allowScripts": {
     "esbuild@0.25.12": true,
