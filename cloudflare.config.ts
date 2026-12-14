@@ -50,11 +50,8 @@ export default defineConfig((ctx) => {
 				observability: {
 					enabled: true,
 				},
-				triggers: [
-					triggers.scheduled({
-						schedule: "0 0 * * *",
-					}),
-				],
+				// No `triggers` here: preview uploads reject them, and cron jobs run
+				// in production only (the nightly cleanup does not run in previews).
 				env: {
 					...sharedEnv,
 					HYPERDRIVE: bindings.hyperdrive({
