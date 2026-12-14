@@ -148,3 +148,7 @@ vite.config.ts.timestamp-*
 
 # npm lockfile (pnpm is the package manager)
 package-lock.json
+
+.dev.vars*
+!.dev.vars.example
+.cloudflare/

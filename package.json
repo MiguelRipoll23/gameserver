@@ -4,13 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --env-file-if-exists=.env ./node_modules/wrangler/bin/wrangler.js dev",
-    "cf-typegen": "wrangler types",
+    "dev": "node --env-file-if-exists=.env ./node_modules/cf/bin/cf dev",
+    "cf-typegen": "cf workers types",
     "typecheck": "tsc --noEmit",
     "predeploy": "node --env-file-if-exists=.env --import tsx scripts/predeploy.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env --import tsx scripts/migrate-database.ts",
-    "openapi:generate": "node --env-file-if-exists=.env --import tsx --import ./scripts/register-openapi-loader.mjs scripts/generate-openapi-schema.ts"
+    "openapi:generate": "node --env-file-if-exists=.env --import tsx --import ./scripts/register-openapi-loader.mjs scripts/generate-openapi-schema.ts",
+    "deploy": "cf deploy",
+    "build": "cf build"
   },
   "dependencies": {
     "@hono/zod-openapi": "^1.6.0",
@@ -24,11 +26,14 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.3",
     "@types/node": "^26.2.0",
     "@types/pg": "^8.21.0",
+    "cf": "^1.1.0",
     "drizzle-kit": "1.0.0-rc.5-ab785fc",
     "tsx": "^4.23.12",
     "typescript": "^7.0.2",
+    "vite": "^8.4.2",
     "wrangler": "^4.151.1"
   },
   "allowScripts": {
