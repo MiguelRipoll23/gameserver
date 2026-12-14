@@ -146,6 +146,9 @@ vite.config.ts.timestamp-*
 # wrangler (Cloudflare Workers)
 .wrangler/
 
+# macOS
+.DS_Store
+
 # npm lockfile (pnpm is the package manager)
 package-lock.json
 

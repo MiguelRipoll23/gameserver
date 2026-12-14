@@ -58,7 +58,7 @@ Deployment runs through Cloudflare Workers Builds. The build command stays empty
 - Deploy command: `pnpm run deploy`, which runs `cf deploy`.
 - Preview command: `pnpm exec cf previews deploy` (enable Preview Builds in Settings → Build). Every push to a non-production branch creates or updates that branch's preview and comments its URL on the pull request.
 
-Migrations and Discord slash-command registration no longer run before a deploy. Run `pnpm run predeploy` yourself, or use `pnpm run predeploy && pnpm run deploy` as the deploy command when `DATABASE_URL` is set in the build environment. Preview deploys need `--secrets-file`; see step 4 above.
+Migrations and Discord slash-command registration no longer run before a deploy. Run `pnpm run predeploy` yourself, or use `pnpm run predeploy && pnpm run deploy` as the deploy command when `DATABASE_URL` is set in the build environment. When `DATABASE_URL` is missing, `pnpm run predeploy` logs a warning and skips the migrations, so it is safe to keep it as a build command. Preview deploys need `--secrets-file`; see step 4 above.
 
 If the build cannot authenticate `cf`, add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as build variables in the Workers Builds settings. `cf` reads both, the same way Wrangler did.
 

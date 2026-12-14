@@ -4,8 +4,22 @@ import { migrateDatabase } from "./migrate-database.ts";
 import { registerDiscordCommands } from "./register-discord-commands.ts";
 
 async function predeploy(): Promise<void> {
-  await migrateDatabase();
+  await runMigrations();
   await syncDiscordCommands();
+}
+
+/**
+ * Workers Builds runs this script without `DATABASE_URL`: the Worker reaches
+ * PostgreSQL through Hyperdrive, and the build environment holds no database
+ * credentials. Migrations then run by hand with `pnpm run db:migrate`.
+ */
+async function runMigrations(): Promise<void> {
+  if (!process.env.DATABASE_URL) {
+    Logger.warn("Skipping database migrations: DATABASE_URL is not set");
+    return;
+  }
+
+  await migrateDatabase();
 }
 
 /**
