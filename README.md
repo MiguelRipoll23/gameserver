@@ -41,7 +41,7 @@ The Worker is deployed as a single `gameserver` Worker: the top-level return val
 
 ### Guest login
 
-Players can sign in without a passkey through `POST /api/v1/authentication/guest`, which returns the same payload as passkey authentication. The feature is **disabled by default**: set `GUEST_LOGIN_ENABLED` to `"true"` to turn it on (otherwise the endpoint responds with `403 GUEST_LOGIN_DISABLED`).
+Players can sign in without a passkey through `POST /api/v1/authentication/guest`, which returns the same payload as passkey authentication. The feature is **disabled by default** in code: unless `GUEST_LOGIN_ENABLED` is exactly `"true"` the endpoint responds with `403 GUEST_LOGIN_DISABLED`. `cloudflare.config.ts` enables it for production and previews; remove that line to turn it off.
 
 - Guests get a server-assigned display name like `Guest-482913`. Display names starting with `guest` (case-insensitive) are reserved, so passkey registration rejects them with `DISPLAY_NAME_RESERVED`.
 - Guest users are stored in the database (`users.is_guest`) and recycled: a guest is handed out again only when nobody is connected as it, it is not banned, and its previous access token has expired. Recycling revokes the previous holder's refresh tokens and clears their scores, roles and reports.

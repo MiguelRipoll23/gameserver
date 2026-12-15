@@ -31,6 +31,9 @@ const sharedEnv = {
 		"https://rtc.live.cloudflare.com/v1/turn/keys/e24f6f204324d9e114dbf51cf999dea4/credentials/generate-ice-servers",
 	),
 	DISCORD_ALLOWED_ROLE_NAMES: bindings.text("moderator,manager"),
+	// Enables POST /api/v1/authentication/guest. Disabled in code unless this is
+	// exactly "true"; remove the line to turn guest login off.
+	GUEST_LOGIN_ENABLED: bindings.text("true"),
 	// Browsers only accept a foreign `rpId` from an origin in this list, so the
 	// management console's own origin has to stay here. The Vercel entries are
 	// the game clients and the previous console deployment.
