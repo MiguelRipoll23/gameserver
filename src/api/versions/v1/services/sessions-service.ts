@@ -156,6 +156,7 @@ export class SessionsService {
 
     if (deletedSessions.length > 0) {
       Logger.log(`Deleted session for user ${userName}`);
+      await this.markGuestReleased(userId);
     }
   }
 
@@ -228,5 +229,18 @@ export class SessionsService {
     }
 
     Logger.log(`Deleted session for user ${userId}`);
+    await this.markGuestReleased(userId);
+  }
+
+  /**
+   * Restarts the recycle cooldown of a guest user once its session ends, since
+   * its latest access token may still be valid for a while.
+   */
+  private async markGuestReleased(userId: string): Promise<void> {
+    await this.databaseService
+      .get()
+      .update(usersTable)
+      .set({ guestLastActiveAt: new Date() })
+      .where(and(eq(usersTable.id, userId), eq(usersTable.isGuest, true)));
   }
 }

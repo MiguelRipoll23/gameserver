@@ -17,7 +17,7 @@ import {
   userScoresTable,
   usersTable,
 } from "../../../../db/schema.ts";
-import { and, desc, eq, gt, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, lt, or, type SQL, sql } from "drizzle-orm";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 @injectable()
@@ -35,7 +35,8 @@ export class UserScoresService {
     const db = this.databaseService.get();
 
     // Build query conditions
-    const conditions = [];
+    // Guests are disposable identities and never appear on the leaderboard
+    const conditions: SQL[] = [eq(usersTable.isGuest, false)];
 
     // If cursor is provided, decode it and use for keyset pagination
     if (cursor !== undefined) {
@@ -49,7 +50,7 @@ export class UserScoresService {
             eq(userScoresTable.totalScore, totalScore),
             gt(userScoresTable.id, id),
           ),
-        ),
+        )!,
       );
     }
 
@@ -63,7 +64,7 @@ export class UserScoresService {
       })
       .from(userScoresTable)
       .innerJoin(usersTable, eq(userScoresTable.userId, usersTable.id))
-      .where(conditions.length > 0 ? conditions[0] : undefined)
+      .where(and(...conditions))
       .orderBy(desc(userScoresTable.totalScore), userScoresTable.id)
       .limit(limit + 1);
 
@@ -223,6 +224,11 @@ export class UserScoresService {
     userId: string,
     totalScore: number,
   ): Promise<string | null> {
+    // Guests do not take part in the leaderboard
+    if (await this.isGuest(tx, userId)) {
+      return null;
+    }
+
     // Get current highest score before update
     const currentHighestScore = await this.getCurrentHighestScore(tx);
 
@@ -246,6 +252,16 @@ export class UserScoresService {
       userId,
       currentHighestScore,
     );
+  }
+
+  private async isGuest(tx: NodePgDatabase, userId: string): Promise<boolean> {
+    const rows = await tx
+      .select({ isGuest: usersTable.isGuest })
+      .from(usersTable)
+      .where(eq(usersTable.id, userId))
+      .limit(1);
+
+    return rows[0]?.isGuest ?? false;
   }
 
   /**

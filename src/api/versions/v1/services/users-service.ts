@@ -10,6 +10,7 @@ import {
 import { and, desc, eq, lt, ne } from "drizzle-orm";
 import type { StringPaginationParams } from "../schemas/pagination-schemas.ts";
 import type { GetUsersResponse, UserResponse } from "../schemas/users-schemas.ts";
+import { GuestUtils } from "../utils/guest-utils.ts";
 import type { UserEntity } from "../../../../db/tables/users-table.ts";
 
 @injectable()
@@ -61,6 +62,14 @@ export class UsersService {
     userId: string,
     displayName: string,
   ): Promise<void> {
+    if (GuestUtils.isReservedDisplayName(displayName)) {
+      throw new ServerError(
+        "DISPLAY_NAME_RESERVED",
+        "Display name is reserved",
+        400,
+      );
+    }
+
     const db = this.databaseService.get();
 
     try {

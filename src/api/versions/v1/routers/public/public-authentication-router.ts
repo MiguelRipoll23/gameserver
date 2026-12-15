@@ -9,6 +9,8 @@ import {
   VerifyAuthenticationRequestSchema,
   VerifyAuthenticationResponseSchema,
 } from "../../schemas/authentication-schemas.ts";
+import { GuestService } from "../../services/guest-service.ts";
+import { ErrorResponseSchema } from "../../schemas/error-response-schema.ts";
 import { ServerResponse } from "../../models/server-response.ts";
 import { extractAndValidateOrigin, getConnInfo } from "../../utils/origin-utils.ts";
 
@@ -18,6 +20,7 @@ export class PublicAuthenticationRouter {
 
   constructor(
     private authenticationService = inject(AuthenticationService),
+    private guestService = inject(GuestService),
   ) {
     this.app = new OpenAPIHono();
     this.setRoutes();
@@ -31,6 +34,46 @@ export class PublicAuthenticationRouter {
     this.registerGetAuthenticationOptionsRoute();
     this.registerVerifyAuthenticationResponseRoute();
     this.registerRefreshTokenRoute();
+    this.registerGuestLoginRoute();
+  }
+
+  private registerGuestLoginRoute(): void {
+    this.app.openapi(
+      createRoute({
+        method: "post",
+        path: "/guest",
+        summary: "Sign in as a guest",
+        description:
+          "Signs in without a passkey using a recycled guest account with a server-assigned display name. Disabled unless GUEST_LOGIN_ENABLED is \"true\".",
+        tags: ["User authentication"],
+        security: [],
+        responses: {
+          200: {
+            description: "Responds with data",
+            content: {
+              "application/json": {
+                schema: VerifyAuthenticationResponseSchema,
+              },
+            },
+          },
+          ...ServerResponse.Forbidden,
+          503: {
+            description: "Responds when every guest account is in use",
+            content: {
+              "application/json": {
+                schema: ErrorResponseSchema,
+              },
+            },
+          },
+        },
+      }),
+      async (c) => {
+        const connInfo = getConnInfo(c);
+        const response = await this.guestService.login(connInfo);
+
+        return c.json(response, 200);
+      },
+    );
   }
 
   private registerGetAuthenticationOptionsRoute(): void {

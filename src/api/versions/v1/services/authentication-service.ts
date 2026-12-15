@@ -141,6 +141,7 @@ export class AuthenticationService {
       userId,
       userDisplayName,
       userRoles,
+      user.isGuest,
     );
     const refreshToken = await this.createAndStoreRefreshToken(userId);
 
@@ -215,6 +216,7 @@ export class AuthenticationService {
           user.id,
           user.displayName,
           userRoles,
+          user.isGuest,
         ),
         refreshToken: await this.createAndStoreRefreshToken(user.id),
       };
@@ -260,6 +262,7 @@ export class AuthenticationService {
     userId: string,
     userDisplayName: string,
     userRoles: string[],
+    isGuest: boolean,
   ): Promise<string> {
     const nowSeconds = Math.floor(Date.now() / 1000);
     const expSeconds = nowSeconds + ACCESS_TOKEN_EXPIRATION_SECONDS;
@@ -268,6 +271,7 @@ export class AuthenticationService {
       sub: userId,
       name: userDisplayName,
       roles: userRoles,
+      ...(isGuest ? { guest: true } : {}),
       iat: nowSeconds,
       exp: expSeconds,
     });
